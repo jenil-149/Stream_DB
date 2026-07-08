@@ -32,7 +32,7 @@ The database is divided into four logical subsystems to support core streaming o
 
 ---
 
-## 2. Relational Schema Diagram (Mermaid)
+## 2. Relational Schema Diagram
 
 This diagram shows all 21 tables, columns, primary keys, foreign keys, and relations.
 
