@@ -205,24 +205,24 @@ erDiagram
 
 ---
 
-## Key Design Fixes & Reasons
+## Design Decisions
 
-| Fix | Reason |
+| Decision | Explanation |
 | :--- | :--- |
-| `"User"` → `users` (lowercase `snake_case`) | Avoid reserved SQL keyword and quoting everywhere |
-| Dropped `users.user_type`; added `user_effective_tier` view | Prevents free/premium drift against active subscriptions |
-| Dropped `subscription_plans.amount`; added `plan_name`, `duration_unit`, `is_active` | Removes duplicate `price = amount`; clarifies duration unit |
-| Conditional `CHECK` on `ad_supported` / `ad_threshold` | Blocks invalid plans (`ad_supported = TRUE` with `NULL`/≤0 threshold) |
-| Composite FK `subscriptions → payments(payment_id, user_id, plan_id)` | Blocks linking User A's subscription to User B's payment |
-| Surrogate PK + partial unique index on `subscriptions (status = 'active')` | Supports renewals and enforces at most 1 active plan per user |
-| Merged `Playback_History` + `listening` + `Unlogged_User` → `playback_events` | Removes broken 1:1 split, enables guest replays & guest ads |
-| Exclusive arc `CHECK ((user_id IS NOT NULL) <> (guest_session_id IS NOT NULL))` | Guarantees every play belongs to either a user or a guest |
-| Moved `label_id` from `artists` → `albums` | Artists change labels across releases |
-| `ON DELETE RESTRICT` on `payments`, `albums`, `playback_events` | Protects billing, catalog, and analytics history |
-| Added `position`, `visibility`, `role`, `offset_seconds`, `listened_sec`, `completed` | Enables ordering, privacy, collabs, ad timing, skip analytics |
-| `CHECK (parent_genre_id <> child_genre_id)` on `genre_hierarchy` | Prevents self-loops |
-| Dropped duplicate `idx_user_email`; added `LOWER(email)` unique + FK indexes | Eliminates redundant write cost; speeds up joins |
-| `TIMESTAMPTZ`, `INET`, `CHAR(2)`/`CHAR(3)`, `BIGINT` identity | Accurate timezones, typed IPs, ISO codes, scale headroom |
+| `users` table in lowercase `snake_case` | Avoids quoting the reserved SQL keyword `user` and keeps naming consistent across the schema. |
+| `user_effective_tier` view | Derives each user's free or premium status from active subscriptions so tier state never falls out of sync. |
+| Explicit `plan_name`, `duration_unit`, and `is_active` | Clarifies billing cycle units, stores a single plan price, and lets retired plans remain referenced by past invoices. |
+| Conditional `CHECK` on `ad_supported` and `ad_threshold` | Requires a positive ad threshold for ad-supported plans and `NULL` for ad-free plans. |
+| Composite FK `subscriptions → payments(payment_id, user_id, plan_id)` | Guarantees every subscription references a payment made by the same user for the same plan. |
+| Surrogate PK with partial unique index on `subscriptions` | Supports subscription renewals over time while allowing at most one active subscription per user. |
+| Unified `playback_events` table | Handles both registered users and guest sessions in one table, supporting replays and ad injections for both. |
+| Exclusive arc `CHECK` on `playback_events` | Ensures each playback belongs to either a registered user or a guest session, never both or neither. |
+| `label_id` on `albums` | Tracks the releasing label per album since artists can release music under different labels over time. |
+| `ON DELETE RESTRICT` on `payments`, `albums`, and `playback_events` | Protects billing records, catalog entries, and playback analytics from accidental deletion. |
+| `position`, `visibility`, `role`, `offset_seconds`, `listened_sec`, `completed` | Captures playlist ordering, privacy, featured credits, ad timing, and skip vs. full-play metrics. |
+| `CHECK (parent_genre_id <> child_genre_id)` on `genre_hierarchy` | Prevents a genre from being listed as its own parent. |
+| `LOWER(email)` unique index and FK indexes | Enforces case-insensitive email uniqueness and accelerates common joins and lookups. |
+| `TIMESTAMPTZ`, `INET`, `CHAR(2)`/`CHAR(3)`, and `BIGINT` identity | Uses timezone-aware timestamps, native IP storage, ISO country/currency codes, and scalable primary keys. |
 
 ---
 
