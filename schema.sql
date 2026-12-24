@@ -240,7 +240,7 @@ CREATE TABLE ad_injections (
 );
 
 -- ============================================================================
--- 6. DERIVED VIEW (REPLACES REDUNDANT users.user_type)
+-- 6. DERIVED VIEW
 -- ============================================================================
 
 CREATE VIEW user_effective_tier AS
